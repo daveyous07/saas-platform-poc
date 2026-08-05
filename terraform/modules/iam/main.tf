@@ -206,7 +206,12 @@ resource "aws_iam_role" "github_oidc" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/${var.github_branch}"
+            # GitHub's actual sub claim includes "immutable IDs" appended
+            # with @, e.g. "repo:owner@123/repo@456:ref:refs/heads/master" -
+            # not the plain "repo:owner/repo:ref:..." you'd expect from the
+            # docs examples. Wildcards absorb the @<id> suffixes; owner and
+            # repo name prefixes are still exact-matched.
+            "token.actions.githubusercontent.com:sub" = "repo:${split("/", var.github_repository)[0]}*/${split("/", var.github_repository)[1]}*:ref:refs/heads/${var.github_branch}"
           }
         }
       }
