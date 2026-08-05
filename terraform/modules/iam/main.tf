@@ -169,9 +169,13 @@ resource "aws_iam_openid_connect_provider" "github" {
   # Only create if github_repository is provided
   count = var.github_repository != "" ? 1 : 0
 
-  url             = "https://token.actions.githubusercontent.com"
-  client_id_list  = ["sts.amazonaws.com"]
-  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"] # GitHub Actions thumbprint
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+  # Fetched live from GitHub's actual TLS cert (below) instead of a
+  # hardcoded value - GitHub has rotated this thumbprint before, and a
+  # stale one causes AssumeRoleWithWebIdentity to fail with a generic
+  # "Not authorized" error that gives no hint the thumbprint is the cause.
+  thumbprint_list = [data.tls_certificate.github.certificates[0].sha1_fingerprint]
 
   tags = {
     Name = "${var.project_name}-github-oidc-provider"
