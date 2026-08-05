@@ -1,0 +1,46 @@
+# Terraform state files
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+.terraform/
+
+# Terraform plan files
+*.tfplan
+tfplan_*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# AWS credentials
+~/.aws/credentials
+.aws/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+.DS_Store
+
+# Node/Lambda
+node_modules/
+package-lock.json
+yarn.lock
+.npmrc
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.zip

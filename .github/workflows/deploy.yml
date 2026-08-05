@@ -1,0 +1,189 @@
+name: Deploy Multi-Tenant Infrastructure
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  TERRAFORM_VERSION: 1.6.0
+
+jobs:
+  validate:
+    name: Validate Terraform & Code
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform Format Check
+        working-directory: terraform
+        run: |
+          terraform fmt -check -recursive
+
+      - name: Terraform Validation
+        working-directory: terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Lint Lambda Function
+        run: |
+          node --check lambda/index.js
+          echo "✓ Lambda function syntax valid"
+
+  plan:
+    name: Plan Infrastructure Deployment
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+
+    strategy:
+      matrix:
+        tenant: [tenant-alpha, tenant-beta]
+      fail-fast: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        working-directory: terraform
+        run: |
+          terraform init
+
+      - name: Terraform Plan - ${{ matrix.tenant }}
+        working-directory: terraform
+        run: |
+          terraform plan \
+            -var="tenants=[\"${{ matrix.tenant }}\"]" \
+            -var="environment=dev" \
+            -out=tfplan_${{ matrix.tenant }}
+
+      - name: Upload Plan Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: tfplan-${{ matrix.tenant }}
+          path: terraform/tfplan_${{ matrix.tenant }}
+          retention-days: 5
+
+  apply:
+    name: Apply Infrastructure Deployment
+    needs: plan
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    strategy:
+      matrix:
+        tenant: [tenant-alpha, tenant-beta]
+      max-parallel: 1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        working-directory: terraform
+        run: |
+          terraform init
+
+      - name: Terraform Apply - ${{ matrix.tenant }}
+        working-directory: terraform
+        run: |
+          terraform apply -auto-approve \
+            -var="tenants=[\"${{ matrix.tenant }}\"]" \
+            -var="environment=dev"
+
+      - name: Output Deployment Info
+        working-directory: terraform
+        run: |
+          echo "=== Deployment Complete for ${{ matrix.tenant }} ==="
+          terraform output -json
+
+      - name: Notify Deployment
+        run: |
+          echo "✓ Successfully deployed tenant: ${{ matrix.tenant }}"
+          echo "  Region: ${{ env.AWS_REGION }}"
+          echo "  Timestamp: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+
+  test:
+    name: Test Multi-Tenant Isolation
+    needs: apply
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify S3 Bucket Structure
+        run: |
+          BUCKET_NAME=$(aws s3api list-buckets --query 'Buckets[?contains(Name, `multi-tenant-storage`)].Name' --output text | head -1)
+          if [ -z "$BUCKET_NAME" ]; then
+            echo "ERROR: S3 bucket not found"
+            exit 1
+          fi
+          echo "✓ Found S3 bucket: $BUCKET_NAME"
+          aws s3 ls "s3://$BUCKET_NAME/" --recursive
+
+      - name: Verify Cognito User Pool
+        run: |
+          USER_POOL=$(aws cognito-idp list-user-pools --max-results 1 --query 'UserPools[0].Id' --output text)
+          if [ -z "$USER_POOL" ]; then
+            echo "ERROR: Cognito User Pool not found"
+            exit 1
+          fi
+          echo "✓ Found Cognito User Pool: $USER_POOL"
+          aws cognito-idp describe-user-pool --user-pool-id "$USER_POOL"
+
+      - name: Verify Lambda Function
+        run: |
+          LAMBDA_FUNCTION="multi-tenant-poc-tenant-router"
+          aws lambda get-function --function-name "$LAMBDA_FUNCTION" || {
+            echo "ERROR: Lambda function not found"
+            exit 1
+          }
+          echo "✓ Lambda function verified"

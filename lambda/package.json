@@ -1,0 +1,9 @@
+{
+  "name": "multi-tenant-lambda-router",
+  "version": "1.0.0",
+  "description": "Serverless multi-tenant Lambda router with Cognito JWT validation",
+  "main": "index.js",
+  "dependencies": {},
+  "author": "",
+  "license": "MIT"
+}
