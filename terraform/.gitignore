@@ -1,0 +1,40 @@
+# Terraform State Files
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# NOTE: .terraform.lock.hcl is intentionally NOT ignored - commit it.
+
+# Terraform Plan Files
+*.tfplan
+tfplan_*
+tfplan
+
+# Terraform Cache
+.terraform/
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+terraform.tfvars
+terraform.tfvars.local
+
+# IDE Files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Generated Files
+*.zip
+*.tar.gz
+
+# Crash Log Files
+crash.log
+crash.*.log
+
+# OS Files
+Thumbs.db
+.DS_Store

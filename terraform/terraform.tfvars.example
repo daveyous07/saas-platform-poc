@@ -1,0 +1,113 @@
+# Terraform Variables - Example Configuration
+# Copy this file to terraform.tfvars and fill in your values
+
+# AWS Configuration
+aws_region  = "us-east-1"
+environment = "dev"
+project_name = "saas-platform"
+
+# Tenants (sample stores)
+tenants = ["coffee-corner", "tech-haven", "pet-paradise"]
+
+# Cognito Admin
+cognito_admin_email = "admin@yourdomain.com"
+
+# OIDC Providers (optional - only fill if you want social login)
+# Get these from:
+# - Google: https://console.cloud.google.com (OAuth 2.0 credentials)
+# - GitHub: https://github.com/settings/developers (OAuth Apps)
+# - Microsoft: https://portal.azure.com (App registrations)
+
+google_oauth_client_id     = ""  # From Google Cloud Console
+google_oauth_client_secret = ""  # From Google Cloud Console
+
+github_oauth_client_id     = ""  # From GitHub OAuth App settings
+github_oauth_client_secret = ""  # From GitHub OAuth App settings
+
+microsoft_oauth_client_id     = ""  # From Entra ID
+microsoft_oauth_client_secret = ""  # From Entra ID
+
+# Lambda Configuration
+lambda_timeout = 30    # seconds (free tier: up to 900)
+lambda_memory  = 256   # MB (free tier options: 128, 256, 512, 1024, 2048)
+
+# GitHub Actions OIDC (for CI/CD deployments)
+# Format: owner/repo
+# Leave empty if not using GitHub Actions
+github_repository = ""  # e.g., "myusername/saas-platform"
+github_branch     = "main"
+
+# RDS Configuration (must stay within free tier)
+rds_instance_class   = "db.t3.micro"  # Free tier eligible
+rds_allocated_storage = 20             # GB (free tier limit)
+rds_db_name          = "saasdb"
+rds_master_username  = "postgres"
+
+# Cost Tracking
+cost_center = "engineering"
+owner_email = "your-email@example.com"
+
+# ============================================================================
+# IMPORTANT SECURITY NOTES
+# ============================================================================
+#
+# 1. NEVER commit this file to git (should be in .gitignore)
+# 2. Use terraform.tfvars.local for local development (also in .gitignore)
+# 3. For production, use:
+#    - Terraform Cloud/Enterprise
+#    - AWS Secrets Manager
+#    - Environment variables: TF_VAR_<variable_name>
+#
+# Example using environment variables:
+#   export TF_VAR_google_oauth_client_secret="your-secret"
+#   terraform apply
+#
+# ============================================================================
+# OIDC PROVIDERS SETUP
+# ============================================================================
+#
+# To enable social login, follow these steps:
+#
+# GOOGLE OAUTH:
+#   1. Go to https://console.cloud.google.com
+#   2. Create new project or select existing
+#   3. Enable Google+ API
+#   4. Create OAuth 2.0 credentials (Web application)
+#   5. Add authorized redirect URI:
+#      https://<cognito-domain>.auth.us-east-1.amazoncognito.com/oauth2/idpresponse
+#   6. Copy Client ID and Client Secret to this file
+#
+# GITHUB OAUTH:
+#   1. Go to https://github.com/settings/developers (OAuth Apps)
+#   2. Create new OAuth App
+#   3. Set Authorization callback URL:
+#      https://<cognito-domain>.auth.us-east-1.amazoncognito.com/oauth2/idpresponse
+#   4. Copy Client ID and Client Secret to this file
+#
+# MICROSOFT/ENTRA ID:
+#   1. Go to https://portal.azure.com
+#   2. Azure Active Directory → App registrations → New registration
+#   3. Add Redirect URI (Web):
+#      https://<cognito-domain>.auth.us-east-1.amazoncognito.com/oauth2/idpresponse
+#   4. Create Client Secret
+#   5. Copy Application ID (Client ID) and Secret value
+#
+# ============================================================================
+# GITHUB ACTIONS OIDC SETUP
+# ============================================================================
+#
+# To enable automated deployments from GitHub Actions:
+#
+# 1. Set github_repository = "your-username/your-repo"
+# 2. Set github_branch = "main" (or your deployment branch)
+# 3. Run: terraform apply
+# 4. GitHub Actions can now assume the OIDC role
+# 5. No AWS access keys needed in GitHub Secrets!
+#
+# In GitHub Actions workflow:
+#   - uses: aws-actions/configure-aws-credentials@v4
+#     with:
+#       role-to-assume: arn:aws:iam::ACCOUNT_ID:role/saas-platform-github-oidc
+#       aws-region: us-east-1
+#
+# ============================================================================

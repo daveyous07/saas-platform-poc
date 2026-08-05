@@ -1,0 +1,16 @@
+# Runtime dependencies packaged INTO the Lambda deployment zip.
+# Excludes: boto3/botocore (provided by Lambda runtime),
+# uvicorn/pytest/black/ruff/mypy (dev-only, not needed at runtime).
+
+fastapi==0.104.1
+mangum==0.17.0
+python-jose[cryptography]==3.3.0
+pydantic==2.5.0
+pydantic[email]==2.5.0
+pydantic-settings==2.1.0
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+httpx==0.25.1
+python-json-logger==2.0.7
+python-multipart==0.0.6
+passlib==1.7.4
