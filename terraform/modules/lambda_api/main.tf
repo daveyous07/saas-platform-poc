@@ -117,4 +117,17 @@ resource "aws_lambda_permission" "apigw" {
   function_name = aws_lambda_function.api.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
+
+  # Resource-based Lambda permissions live on the function itself, not in
+  # Terraform state in a way that survives the function being replaced.
+  # When aws_lambda_function.api gets deleted+recreated (e.g. any change
+  # that forces replacement, like switching zip->image did), the old
+  # permission is gone with it - but Terraform doesn't know that unless
+  # told explicitly, since function_name (a name, not an ID) still
+  # "matches" from its perspective. Without this, API Gateway silently
+  # loses invoke permission and every request 500s with zero Lambda logs
+  # (API Gateway can't even reach the function to log anything).
+  lifecycle {
+    replace_triggered_by = [aws_lambda_function.api]
+  }
 }
