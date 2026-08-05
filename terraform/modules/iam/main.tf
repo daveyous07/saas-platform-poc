@@ -259,10 +259,10 @@ resource "aws_iam_role_policy" "github_terraform_deploy" {
           "logs:*",
           # Secrets Manager
           "secretsmanager:*",
-          # For Terraform
-          "ec2:DescribeSecurityGroups",
-          "ec2:DescribeSubnets",
-          "ec2:DescribeVpcs"
+          # EC2 - the RDS module creates its own VPC/subnets/security group
+          "ec2:*",
+          # KMS - RDS encryption key
+          "kms:*"
         ]
         Resource = "*"
       }
