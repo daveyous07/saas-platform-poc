@@ -10,8 +10,8 @@ variable "aws_region" {
   type = string
 }
 
-variable "lambda_zip_path" {
-  description = "Path to the packaged Lambda deployment zip"
+variable "image_uri" {
+  description = "Full ECR image URI (repository_url:tag) to deploy"
   type        = string
 }
 

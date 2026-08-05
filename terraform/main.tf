@@ -127,10 +127,21 @@ module "cloudwatch" {
 }
 
 # ============================================================================
+# ECR Module - Container Registry for the Lambda Image
+# ============================================================================
+
+module "ecr" {
+  source = "./modules/ecr"
+
+  project_name = var.project_name
+  environment  = var.environment
+}
+
+# ============================================================================
 # Lambda + API Gateway Module - Deploys the FastAPI Application
 # ============================================================================
 # Creates:
-# - Lambda function running the FastAPI app (via Mangum)
+# - Lambda function running the FastAPI app as a container image (via Mangum)
 # - HTTP API Gateway with proxy integration
 # - CloudWatch log groups for API and Lambda
 #
@@ -144,10 +155,10 @@ module "cloudwatch" {
 module "lambda_api" {
   source = "./modules/lambda_api"
 
-  project_name    = var.project_name
-  environment     = var.environment
-  aws_region      = var.aws_region
-  lambda_zip_path = "${path.module}/lambda_deployment.zip"
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  image_uri    = "${module.ecr.repository_url}:${var.lambda_image_tag}"
 
   lambda_execution_role_arn = module.iam.lambda_execution_role_arn
   lambda_timeout            = var.lambda_timeout

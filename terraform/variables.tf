@@ -123,6 +123,12 @@ variable "lambda_memory" {
   }
 }
 
+variable "lambda_image_tag" {
+  description = "Container image tag to deploy (CI overrides this with the git commit SHA)"
+  type        = string
+  default     = "latest"
+}
+
 # GitHub Actions OIDC Configuration
 variable "github_repository" {
   description = "GitHub repository (owner/repo) for OIDC trust"

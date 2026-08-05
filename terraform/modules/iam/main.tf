@@ -262,7 +262,9 @@ resource "aws_iam_role_policy" "github_terraform_deploy" {
           # EC2 - the RDS module creates its own VPC/subnets/security group
           "ec2:*",
           # KMS - RDS encryption key
-          "kms:*"
+          "kms:*",
+          # ECR - push/pull the Lambda container image
+          "ecr:*"
         ]
         Resource = "*"
       }

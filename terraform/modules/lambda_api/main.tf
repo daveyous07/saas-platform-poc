@@ -6,14 +6,15 @@
 # ============================================================================
 
 resource "aws_lambda_function" "api" {
-  function_name    = "${var.project_name}-api-${var.environment}"
-  role             = var.lambda_execution_role_arn
-  handler          = "src.app.main.lambda_handler"
-  runtime          = "python3.12"
-  timeout          = var.lambda_timeout
-  memory_size      = var.lambda_memory
-  filename         = var.lambda_zip_path
-  source_code_hash = filebase64sha256(var.lambda_zip_path)
+  function_name = "${var.project_name}-api-${var.environment}"
+  role          = var.lambda_execution_role_arn
+  timeout       = var.lambda_timeout
+  memory_size   = var.lambda_memory
+
+  # Container image deployment, not zip. handler/runtime aren't set here -
+  # they're baked into the image itself (see Dockerfile.lambda's CMD).
+  package_type = "Image"
+  image_uri    = var.image_uri
 
   environment {
     variables = merge(

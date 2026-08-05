@@ -1,0 +1,31 @@
+# Lambda Container Image
+#
+# Uses AWS's official Lambda Python base image, which already implements
+# the Lambda Runtime API (the thing that turns an incoming Invoke event
+# into a normal function call and sends the return value back). We just
+# add our dependencies and code on top - the handler itself is unchanged
+# from the zip-based deployment, same src/app/main.py file.
+#
+# This is a genuinely different deployment model from a "normal" web app
+# Dockerfile: there's no server listening on a port, no CMD running
+# uvicorn. AWS invokes the handler function directly.
+
+FROM public.ecr.aws/lambda/python:3.12
+
+# Install dependencies first (better layer caching - only re-runs when
+# the lock file actually changes, not on every code edit).
+#
+# --require-hashes: pip verifies every downloaded package's sha256 against
+# the hash pinned in the lock file, and refuses to install anything that
+# doesn't match exactly - a compromised/swapped PyPI package fails closed
+# instead of silently installing. requirements-lambda.lock.txt is
+# generated with `pip-compile --generate-hashes requirements-lambda.txt`
+# (regenerate it any time requirements-lambda.txt changes).
+COPY requirements-lambda.lock.txt ${LAMBDA_TASK_ROOT}/requirements-lambda.lock.txt
+RUN pip install --no-cache-dir --require-hashes -r ${LAMBDA_TASK_ROOT}/requirements-lambda.lock.txt
+
+# Application code
+COPY src/ ${LAMBDA_TASK_ROOT}/src/
+
+# Same handler as the old zip deployment - src/app/main.py's lambda_handler
+CMD ["src.app.main.lambda_handler"]
