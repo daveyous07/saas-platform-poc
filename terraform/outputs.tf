@@ -184,7 +184,7 @@ output "environment_summary" {
 
 output "deployment_guide" {
   description = "Next steps after infrastructure is created"
-  value = <<-EOT
+  value       = <<-EOT
     ✅ Infrastructure created successfully!
 
     Next steps:

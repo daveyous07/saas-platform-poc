@@ -55,16 +55,16 @@ resource "aws_subnet" "private_2" {
 # Allows Lambda to connect to RDS
 
 resource "aws_security_group" "rds" {
-  name       = "${var.project_name}-rds-sg-${var.environment}"
+  name        = "${var.project_name}-rds-sg-${var.environment}"
   description = "Security group for RDS PostgreSQL"
-  vpc_id     = aws_vpc.main.id
+  vpc_id      = aws_vpc.main.id
 
   # Allow PostgreSQL from Lambda
   ingress {
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
-    cidr_blocks = ["10.0.0.0/16"]  # From VPC
+    cidr_blocks = ["10.0.0.0/16"] # From VPC
   }
 
   egress {
@@ -124,9 +124,9 @@ resource "aws_db_instance" "main" {
   parameter_group_name   = aws_db_parameter_group.main.name
 
   # Backup configuration
-  backup_retention_period = 1  # AWS free tier caps this; 7 was rejected
-  backup_window          = "03:00-04:00"
-  maintenance_window     = "mon:04:00-mon:05:00"
+  backup_retention_period = 1 # AWS free tier caps this; 7 was rejected
+  backup_window           = "03:00-04:00"
+  maintenance_window      = "mon:04:00-mon:05:00"
 
   # Encryption
   storage_encrypted = true

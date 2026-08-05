@@ -12,12 +12,12 @@
 module "iam" {
   source = "./modules/iam"
 
-  project_name         = var.project_name
-  environment          = var.environment
-  github_repository    = var.github_repository
-  github_branch        = var.github_branch
-  aws_account_id       = data.aws_caller_identity.current.account_id
-  aws_region           = var.aws_region
+  project_name      = var.project_name
+  environment       = var.environment
+  github_repository = var.github_repository
+  github_branch     = var.github_branch
+  aws_account_id    = data.aws_caller_identity.current.account_id
+  aws_region        = var.aws_region
 
   # These will be passed to IAM policies
   dynamodb_table_names = module.dynamodb.table_names
@@ -37,17 +37,17 @@ module "iam" {
 module "cognito" {
   source = "./modules/cognito"
 
-  project_name    = var.project_name
-  environment     = var.environment
-  aws_region      = var.aws_region
-  admin_email     = var.cognito_admin_email
+  project_name = var.project_name
+  environment  = var.environment
+  aws_region   = var.aws_region
+  admin_email  = var.cognito_admin_email
 
   # OIDC Provider Credentials (only if provided)
-  google_client_id       = var.google_oauth_client_id
-  google_client_secret   = var.google_oauth_client_secret
-  github_client_id       = var.github_oauth_client_id
-  github_client_secret   = var.github_oauth_client_secret
-  microsoft_client_id    = var.microsoft_oauth_client_id
+  google_client_id        = var.google_oauth_client_id
+  google_client_secret    = var.google_oauth_client_secret
+  github_client_id        = var.github_oauth_client_id
+  github_client_secret    = var.github_oauth_client_secret
+  microsoft_client_id     = var.microsoft_oauth_client_id
   microsoft_client_secret = var.microsoft_oauth_client_secret
 }
 
@@ -121,9 +121,9 @@ module "rds" {
 module "cloudwatch" {
   source = "./modules/cloudwatch"
 
-  project_name = var.project_name
-  environment  = var.environment
-  log_retention_days = 7  # Free tier: 5GB retention, 7 days is good
+  project_name       = var.project_name
+  environment        = var.environment
+  log_retention_days = 7 # Free tier: 5GB retention, 7 days is good
 }
 
 # ============================================================================
@@ -164,10 +164,10 @@ module "lambda_api" {
 
   s3_bucket_name = module.s3.bucket_name
 
-  rds_host             = module.rds.address
-  rds_database_name    = var.rds_db_name
-  rds_master_username  = module.rds.master_username
-  rds_master_password  = module.rds.master_password
+  rds_host            = module.rds.address
+  rds_database_name   = var.rds_db_name
+  rds_master_username = module.rds.master_username
+  rds_master_password = module.rds.master_password
 
   tenants = var.tenants
 }

@@ -9,7 +9,7 @@
 
 resource "aws_dynamodb_table" "products" {
   name             = "${var.project_name}-products-${var.environment}"
-  billing_mode     = "PAY_PER_REQUEST"  # Free tier: on-demand pricing
+  billing_mode     = "PAY_PER_REQUEST" # Free tier: on-demand pricing
   hash_key         = "tenant_id"
   range_key        = "product_id"
   stream_enabled   = true
@@ -17,7 +17,7 @@ resource "aws_dynamodb_table" "products" {
 
   attribute {
     name = "tenant_id"
-    type = "S"  # String
+    type = "S" # String
   }
 
   attribute {
@@ -31,7 +31,7 @@ resource "aws_dynamodb_table" "products" {
   }
 
   point_in_time_recovery {
-    enabled = true  # Backup enabled
+    enabled = true # Backup enabled
   }
 
   tags = {
@@ -46,10 +46,10 @@ resource "aws_dynamodb_table" "products" {
 # Tracks stock levels per product per tenant
 
 resource "aws_dynamodb_table" "inventory" {
-  name           = "${var.project_name}-inventory-${var.environment}"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "tenant_id"
-  range_key      = "product_id"
+  name         = "${var.project_name}-inventory-${var.environment}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "tenant_id"
+  range_key    = "product_id"
 
   attribute {
     name = "tenant_id"
@@ -77,10 +77,10 @@ resource "aws_dynamodb_table" "inventory" {
 # Stores webhook events for audit and retry logic
 
 resource "aws_dynamodb_table" "webhook_events" {
-  name           = "${var.project_name}-webhook-events-${var.environment}"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "tenant_id"
-  range_key      = "event_id"
+  name         = "${var.project_name}-webhook-events-${var.environment}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "tenant_id"
+  range_key    = "event_id"
 
   attribute {
     name = "tenant_id"
@@ -132,9 +132,9 @@ resource "aws_dynamodb_table" "webhook_events" {
 # Stores tenant-specific configuration (webhook URLs, settings, features)
 
 resource "aws_dynamodb_table" "tenant_config" {
-  name           = "${var.project_name}-tenant-config-${var.environment}"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "tenant_id"
+  name         = "${var.project_name}-tenant-config-${var.environment}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "tenant_id"
 
   attribute {
     name = "tenant_id"
@@ -157,10 +157,10 @@ resource "aws_dynamodb_table" "tenant_config" {
 # Allows enabling/disabling features per tenant
 
 resource "aws_dynamodb_table" "feature_flags" {
-  name           = "${var.project_name}-feature-flags-${var.environment}"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "tenant_id"
-  range_key      = "flag_name"
+  name         = "${var.project_name}-feature-flags-${var.environment}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "tenant_id"
+  range_key    = "flag_name"
 
   attribute {
     name = "tenant_id"
@@ -199,10 +199,10 @@ resource "aws_dynamodb_table_item" "tenant_config_seed" {
       S = title(replace(each.value, "-", " "))
     }
     webhook_url = {
-      S = ""  # Empty: store owner configures this
+      S = "" # Empty: store owner configures this
     }
     webhook_secret = {
-      S = ""  # Empty: will be generated
+      S = "" # Empty: will be generated
     }
     currency = {
       S = "USD"

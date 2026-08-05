@@ -35,7 +35,7 @@ resource "aws_cognito_user_pool" "main" {
   schema {
     name                     = "tenant_id"
     attribute_data_type      = "String"
-    mutable                  = false  # Immutable after creation (security)
+    mutable                  = false # Immutable after creation (security)
     required                 = false
     developer_only_attribute = false
   }
@@ -43,7 +43,7 @@ resource "aws_cognito_user_pool" "main" {
   schema {
     name                     = "role"
     attribute_data_type      = "String"
-    mutable                  = true   # Admin can change roles
+    mutable                  = true # Admin can change roles
     required                 = false
     developer_only_attribute = false
   }
@@ -68,11 +68,11 @@ resource "aws_cognito_user_pool" "main" {
 
   # Email settings
   email_configuration {
-    email_sending_account = "COGNITO_DEFAULT"  # Free tier: 50 emails/day
+    email_sending_account = "COGNITO_DEFAULT" # Free tier: 50 emails/day
   }
 
   # MFA (optional for free tier)
-  mfa_configuration = "OFF"  # Set to "OPTIONAL" or "REQUIRED" in production
+  mfa_configuration = "OFF" # Set to "OPTIONAL" or "REQUIRED" in production
 
   # Account recovery
   account_recovery_setting {
@@ -83,7 +83,7 @@ resource "aws_cognito_user_pool" "main" {
   }
 
   # Deletion protection
-  deletion_protection = "INACTIVE"  # Enable in production
+  deletion_protection = "INACTIVE" # Enable in production
 
   tags = {
     Name = "${var.project_name}-user-pool"
@@ -117,14 +117,14 @@ resource "aws_cognito_user_pool_client" "app" {
     refresh_token = "days"
   }
 
-  access_token_validity  = 1   # 1 hour
-  id_token_validity      = 1   # 1 hour
-  refresh_token_validity = 30  # 30 days
+  access_token_validity  = 1  # 1 hour
+  id_token_validity      = 1  # 1 hour
+  refresh_token_validity = 30 # 30 days
 
   # OIDC Configuration
-  allowed_oauth_flows             = ["code", "implicit"]
+  allowed_oauth_flows                  = ["code", "implicit"]
   allowed_oauth_flows_user_pool_client = true
-  allowed_oauth_scopes            = ["openid", "email", "profile"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile"]
 
   # Callback URLs (where users redirect after login)
   callback_urls = [
@@ -170,8 +170,8 @@ resource "aws_cognito_identity_provider" "google" {
   provider_type = "Google"
 
   provider_details = {
-    client_id     = var.google_client_id
-    client_secret = var.google_client_secret
+    client_id        = var.google_client_id
+    client_secret    = var.google_client_secret
     authorize_scopes = "email openid profile"
   }
 
@@ -212,16 +212,16 @@ resource "aws_cognito_identity_provider" "microsoft" {
   provider_type = "OIDC"
 
   provider_details = {
-    client_id     = var.microsoft_client_id
-    client_secret = var.microsoft_client_secret
+    client_id        = var.microsoft_client_id
+    client_secret    = var.microsoft_client_secret
     authorize_scopes = "openid profile email"
 
     # Microsoft OIDC endpoints
-    oidc_issuer = "https://login.microsoftonline.com/common/v2.0"
-    authorize_url = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
-    token_url = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+    oidc_issuer       = "https://login.microsoftonline.com/common/v2.0"
+    authorize_url     = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+    token_url         = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
     userinfo_endpoint = "https://graph.microsoft.com/oidc/userinfo"
-    jwks_uri = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+    jwks_uri          = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
   }
 
   attribute_mapping = {

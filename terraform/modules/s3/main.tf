@@ -22,7 +22,7 @@ resource "aws_s3_bucket" "tenant_storage" {
   }
 
   lifecycle {
-    prevent_destroy = false  # Allow destroy during development
+    prevent_destroy = false # Allow destroy during development
   }
 }
 
@@ -63,7 +63,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tenant_storage" {
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"  # Free option
+      sse_algorithm = "AES256" # Free option
     }
   }
 }
@@ -80,9 +80,9 @@ resource "aws_s3_bucket_policy" "tenant_storage" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Deny"
+        Effect    = "Deny"
         Principal = "*"
-        Action = "s3:*"
+        Action    = "s3:*"
         Resource = [
           aws_s3_bucket.tenant_storage.arn,
           "${aws_s3_bucket.tenant_storage.arn}/*"
@@ -132,7 +132,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "tenant_storage" {
     }
 
     expiration {
-      days = 7  # Delete temp files after 7 days
+      days = 7 # Delete temp files after 7 days
     }
   }
 

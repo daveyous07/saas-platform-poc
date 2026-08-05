@@ -8,7 +8,7 @@
 # It grants permission to access DynamoDB, S3, RDS, CloudWatch, Secrets
 
 resource "aws_iam_role" "lambda_execution" {
-  name               = "${var.project_name}-lambda-execution-role-${var.environment}"
+  name = "${var.project_name}-lambda-execution-role-${var.environment}"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -171,7 +171,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 
   url             = "https://token.actions.githubusercontent.com"
   client_id_list  = ["sts.amazonaws.com"]
-  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]  # GitHub Actions thumbprint
+  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"] # GitHub Actions thumbprint
 
   tags = {
     Name = "${var.project_name}-github-oidc-provider"
@@ -187,7 +187,7 @@ resource "aws_iam_role" "github_oidc" {
   # Only create if github_repository is provided
   count = var.github_repository != "" ? 1 : 0
 
-  name               = "${var.project_name}-github-oidc-role-${var.environment}"
+  name = "${var.project_name}-github-oidc-role-${var.environment}"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [

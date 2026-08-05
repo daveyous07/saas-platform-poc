@@ -66,7 +66,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_duration" {
   namespace           = "AWS/Lambda"
   period              = 300
   statistic           = "Average"
-  threshold           = 5000  # 5 seconds in milliseconds
+  threshold           = 5000 # 5 seconds in milliseconds
   alarm_description   = "Alert when Lambda average duration exceeds 5 seconds"
   treat_missing_data  = "notBreaching"
 
@@ -132,9 +132,9 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "log"
         properties = {
-          query   = "fields @timestamp, @message, @duration | stats count() as RequestCount by @message"
-          region  = data.aws_region.current.name
-          title   = "Error Distribution"
+          query  = "fields @timestamp, @message, @duration | stats count() as RequestCount by @message"
+          region = data.aws_region.current.name
+          title  = "Error Distribution"
         }
       }
     ]

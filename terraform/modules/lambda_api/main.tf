@@ -7,34 +7,34 @@
 
 resource "aws_lambda_function" "api" {
   function_name    = "${var.project_name}-api-${var.environment}"
-  role              = var.lambda_execution_role_arn
-  handler           = "src.app.main.lambda_handler"
-  runtime           = "python3.12"
-  timeout           = var.lambda_timeout
-  memory_size       = var.lambda_memory
-  filename          = var.lambda_zip_path
-  source_code_hash  = filebase64sha256(var.lambda_zip_path)
+  role             = var.lambda_execution_role_arn
+  handler          = "src.app.main.lambda_handler"
+  runtime          = "python3.12"
+  timeout          = var.lambda_timeout
+  memory_size      = var.lambda_memory
+  filename         = var.lambda_zip_path
+  source_code_hash = filebase64sha256(var.lambda_zip_path)
 
   environment {
     variables = merge(
       {
-        ENVIRONMENT               = var.environment
-        AWS_REGION_CONFIG         = var.aws_region
-        COGNITO_REGION            = var.aws_region
-        COGNITO_USER_POOL_ID      = var.cognito_user_pool_id
-        COGNITO_CLIENT_ID         = var.cognito_client_id
-        DYNAMODB_PRODUCTS_TABLE   = var.dynamodb_products_table
-        DYNAMODB_INVENTORY_TABLE  = var.dynamodb_inventory_table
+        ENVIRONMENT                   = var.environment
+        AWS_REGION_CONFIG             = var.aws_region
+        COGNITO_REGION                = var.aws_region
+        COGNITO_USER_POOL_ID          = var.cognito_user_pool_id
+        COGNITO_CLIENT_ID             = var.cognito_client_id
+        DYNAMODB_PRODUCTS_TABLE       = var.dynamodb_products_table
+        DYNAMODB_INVENTORY_TABLE      = var.dynamodb_inventory_table
         DYNAMODB_WEBHOOK_EVENTS_TABLE = var.dynamodb_webhook_events_table
         DYNAMODB_TENANT_CONFIG_TABLE  = var.dynamodb_tenant_config_table
         DYNAMODB_FEATURE_FLAGS_TABLE  = var.dynamodb_feature_flags_table
-        S3_BUCKET                 = var.s3_bucket_name
-        RDS_HOST                  = var.rds_host
-        RDS_PORT                  = "5432"
-        RDS_DATABASE              = var.rds_database_name
-        RDS_USER                  = var.rds_master_username
-        RDS_PASSWORD              = var.rds_master_password
-        ALLOWED_TENANTS           = join(",", var.tenants)
+        S3_BUCKET                     = var.s3_bucket_name
+        RDS_HOST                      = var.rds_host
+        RDS_PORT                      = "5432"
+        RDS_DATABASE                  = var.rds_database_name
+        RDS_USER                      = var.rds_master_username
+        RDS_PASSWORD                  = var.rds_master_password
+        ALLOWED_TENANTS               = join(",", var.tenants)
       },
       var.extra_environment_variables
     )
@@ -63,7 +63,7 @@ resource "aws_apigatewayv2_api" "main" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = ["*"]  # Tighten to real frontend domain in production
+    allow_origins = ["*"] # Tighten to real frontend domain in production
     allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
     allow_headers = ["Authorization", "Content-Type"]
   }
@@ -90,12 +90,12 @@ resource "aws_apigatewayv2_stage" "default" {
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.api_gateway.arn
     format = jsonencode({
-      requestId      = "$context.requestId"
-      ip              = "$context.identity.sourceIp"
-      requestTime     = "$context.requestTime"
-      httpMethod      = "$context.httpMethod"
-      routeKey        = "$context.routeKey"
-      status          = "$context.status"
+      requestId        = "$context.requestId"
+      ip               = "$context.identity.sourceIp"
+      requestTime      = "$context.requestTime"
+      httpMethod       = "$context.httpMethod"
+      routeKey         = "$context.routeKey"
+      status           = "$context.status"
       integrationError = "$context.integrationErrorMessage"
     })
   }
