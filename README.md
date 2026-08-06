@@ -1,5 +1,7 @@
 # Serverless Multi-Tenant POC
 
+[![CI/CD](https://github.com/daveyous07/saas-platform-poc/actions/workflows/deploy.yml/badge.svg)](https://github.com/daveyous07/saas-platform-poc/actions/workflows/deploy.yml)
+
 A 100% free, serverless multi-tenant application on AWS using:
 - **AWS Cognito** for authentication with tenant context
 - **AWS Lambda** as a shared tenant router
