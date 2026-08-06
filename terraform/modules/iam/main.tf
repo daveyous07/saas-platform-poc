@@ -211,7 +211,17 @@ resource "aws_iam_role" "github_oidc" {
             # not the plain "repo:owner/repo:ref:..." you'd expect from the
             # docs examples. Wildcards absorb the @<id> suffixes; owner and
             # repo name prefixes are still exact-matched.
-            "token.actions.githubusercontent.com:sub" = "repo:${split("/", var.github_repository)[0]}*/${split("/", var.github_repository)[1]}*:ref:refs/heads/${var.github_branch}"
+            # A job that specifies `environment: production` gets an OIDC
+            # token whose sub claim is scoped to that environment instead
+            # of the branch ref - repo:owner/repo:environment:production,
+            # NOT repo:owner/repo:ref:refs/heads/master. Our Deploy job
+            # started doing this the moment we added the approval gate.
+            # Accept both shapes so this doesn't silently break again if
+            # environment usage changes.
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:${split("/", var.github_repository)[0]}*/${split("/", var.github_repository)[1]}*:ref:refs/heads/${var.github_branch}",
+              "repo:${split("/", var.github_repository)[0]}*/${split("/", var.github_repository)[1]}*:environment:production"
+            ]
           }
         }
       }
