@@ -1,0 +1,201 @@
+{
+  "info": {
+    "name": "SaaS Platform POC",
+    "description": "Multi-tenant SaaS API. Run 'Login (Cognito)' first - it fetches a real JWT and saves it as the id_token collection variable, which every other request uses automatically via Authorization: Bearer {{id_token}}.\n\nFill in the sensitive variables (cognito_client_secret, username, password) yourself in the collection's Variables tab before running Login - they're intentionally left blank here since this collection is safe to share/commit.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://zkg27pckt6.execute-api.us-east-1.amazonaws.com", "type": "string" },
+    { "key": "aws_region", "value": "us-east-1", "type": "string" },
+    { "key": "cognito_client_id", "value": "6j7jnr506qsk5vla5tburvnq3d", "type": "string" },
+    { "key": "cognito_client_secret", "value": "", "type": "secret" },
+    { "key": "username", "value": "admin@coffee.com", "type": "string" },
+    { "key": "password", "value": "", "type": "secret" },
+    { "key": "secret_hash", "value": "", "type": "secret" },
+    { "key": "id_token", "value": "", "type": "secret" },
+    { "key": "product_id", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Cognito)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cognito's USER_PASSWORD_AUTH flow requires a SECRET_HASH",
+                  "// (HMAC-SHA256 of username+client_id, keyed by the app client's",
+                  "// secret) because this app client was created with a secret.",
+                  "// Postman's sandbox ships CryptoJS, so we compute it here instead",
+                  "// of doing it by hand every time.",
+                  "const message = pm.collectionVariables.get('username') + pm.collectionVariables.get('cognito_client_id');",
+                  "const secret = pm.collectionVariables.get('cognito_client_secret');",
+                  "const hash = CryptoJS.HmacSHA256(message, secret);",
+                  "const secretHash = CryptoJS.enc.Base64.stringify(hash);",
+                  "pm.collectionVariables.set('secret_hash', secretHash);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login successful', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "if (response.AuthenticationResult && response.AuthenticationResult.IdToken) {",
+                  "    pm.collectionVariables.set('id_token', response.AuthenticationResult.IdToken);",
+                  "    console.log('id_token saved - every other request in this collection will now use it automatically.');",
+                  "} else {",
+                  "    console.error('Login failed:', JSON.stringify(response));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-amz-json-1.1" },
+              { "key": "X-Amz-Target", "value": "AWSCognitoIdentityProviderService.InitiateAuth" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AuthFlow\": \"USER_PASSWORD_AUTH\",\n  \"ClientId\": \"{{cognito_client_id}}\",\n  \"AuthParameters\": {\n    \"USERNAME\": \"{{username}}\",\n    \"PASSWORD\": \"{{password}}\",\n    \"SECRET_HASH\": \"{{secret_hash}}\"\n  }\n}"
+            },
+            "url": {
+              "raw": "https://cognito-idp.{{aws_region}}.amazonaws.com/",
+              "protocol": "https",
+              "host": ["cognito-idp", "{{aws_region}}", "amazonaws", "com"],
+              "path": [""]
+            },
+            "description": "Directly calls Cognito's InitiateAuth API (this is what the AWS CLI / SDK does under the hood - no SDK required, it's just a plain HTTPS JSON call). On success, the Tests script pulls out the IdToken and saves it for every other request in this collection."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "No auth required - this route is explicitly whitelisted in the middleware."
+          }
+        },
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{id_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Save the new product's ID so Get/Update/Delete below can use it",
+                  "if (pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    pm.collectionVariables.set('product_id', body.product_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{id_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Espresso\",\n  \"description\": \"Single shot espresso\",\n  \"price\": 250,\n  \"category_id\": \"coffee\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"]
+            },
+            "description": "Requires role TENANT_ADMIN or MANAGER. price is in cents (250 = $2.50)."
+          }
+        },
+        {
+          "name": "Get Product",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{id_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{product_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{id_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 300\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{product_id}}"]
+            },
+            "description": "Requires role TENANT_ADMIN or MANAGER. Only send the fields you want to change."
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{id_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{product_id}}"]
+            },
+            "description": "Requires role TENANT_ADMIN. Soft delete - sets is_active=false, doesn't remove the row."
+          }
+        }
+      ]
+    }
+  ]
+}
